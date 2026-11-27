@@ -29,10 +29,18 @@
                 Booking
             </a>
 
-            {{-- Link di bawah masih "#", diisi saat halamannya dibuat --}}
-            <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Customer Walk-in</a>
-            <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Kelola Layanan</a>
-            <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Riwayat Transaksi</a>
+           <a href="{{ route('admin.walkin.index') }}"
+   class="block rounded-lg px-3 py-2 hover:bg-slate-800 {{ request()->routeIs('admin.walkin.*') ? 'bg-slate-800 text-white' : '' }}">
+    Customer Walk-in
+</a>
+<a href="{{ route('admin.services.index') }}"
+   class="block rounded-lg px-3 py-2 hover:bg-slate-800 {{ request()->routeIs('admin.services.*') ? 'bg-slate-800 text-white' : '' }}">
+    Kelola Layanan
+</a>
+<a href="{{ route('admin.transactions.index') }}"
+   class="block rounded-lg px-3 py-2 hover:bg-slate-800 {{ request()->routeIs('admin.transactions.*') ? 'bg-slate-800 text-white' : '' }}">
+    Riwayat Transaksi
+</a>
         </nav>
     </aside>
 

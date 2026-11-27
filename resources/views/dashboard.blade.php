@@ -182,6 +182,7 @@
 </section>
 
 {{-- Booking saya --}}
+{{-- Booking saya --}}
 <section id="riwayat" class="mx-auto max-w-6xl px-4 pb-16">
     <h2 class="text-2xl font-bold">Booking Saya</h2>
 
@@ -193,6 +194,7 @@
                     <th class="px-5 py-3">Layanan</th>
                     <th class="px-5 py-3">Motor</th>
                     <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y">
@@ -205,9 +207,17 @@
                         <td class="px-5 py-3">{{ $b->service->nama_layanan }}</td>
                         <td class="px-5 py-3">{{ $b->motor->merek }} {{ $b->motor->tipe }} ({{ $b->motor->plat_nomor }})</td>
                         <td class="px-5 py-3"><x-status-badge :status="$b->status" /></td>
+                        <td class="px-5 py-3 text-right">
+                            @if ($b->status === 'waiting_payment')
+                                <a href="{{ route('booking.show', $b) }}"
+                                   class="rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-700">Bayar</a>
+                            @else
+                                <a href="{{ route('booking.show', $b) }}" class="text-orange-600 hover:underline">Detail</a>
+                            @endif
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-5 py-8 text-center text-gray-400">Belum ada booking.</td></tr>
+                    <tr><td colspan="5" class="px-5 py-8 text-center text-gray-400">Belum ada booking.</td></tr>
                 @endforelse
             </tbody>
         </table>
