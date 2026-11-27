@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') - Vroom Admin</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-gray-100 text-gray-800" x-data="{ open: false }">
@@ -13,14 +14,22 @@
     {{-- Sidebar --}}
     <aside :class="open ? 'block' : 'hidden'"
            class="fixed inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-200 md:static md:block">
-        <div class="px-6 py-5 text-xl font-bold text-white">🏍️ Vroom</div>
+        <div class="flex items-center gap-2 px-6 py-5 text-xl font-bold text-white">
+    <img src="{{ asset('images/logo.png') }}" alt="Vroom" class="h-8 w-8">
+    Vroom
+</div>
         <nav class="space-y-1 px-3 text-sm">
             <a href="{{ route('admin.dashboard') }}"
                class="block rounded-lg px-3 py-2 hover:bg-slate-800 {{ request()->routeIs('admin.dashboard') ? 'bg-slate-800 text-white' : '' }}">
                 Dashboard
             </a>
+
+            <a href="{{ route('admin.bookings.index') }}"
+               class="block rounded-lg px-3 py-2 hover:bg-slate-800 {{ request()->routeIs('admin.bookings.*') ? 'bg-slate-800 text-white' : '' }}">
+                Booking
+            </a>
+
             {{-- Link di bawah masih "#", diisi saat halamannya dibuat --}}
-            <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Booking</a>
             <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Customer Walk-in</a>
             <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Kelola Layanan</a>
             <a href="#" class="block rounded-lg px-3 py-2 hover:bg-slate-800">Riwayat Transaksi</a>
@@ -47,6 +56,11 @@
             @if (session('success'))
                 <div class="mb-4 rounded-lg bg-green-100 px-4 py-3 text-green-800">{{ session('success') }}</div>
             @endif
+
+            @if ($errors->any())
+                <div class="mb-4 rounded-lg bg-red-100 px-4 py-3 text-red-800">{{ $errors->first() }}</div>
+            @endif
+
             @yield('content')
         </main>
     </div>

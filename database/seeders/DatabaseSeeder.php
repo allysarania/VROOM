@@ -24,7 +24,7 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('password'),
         ]);
 
-        // Customer contoh
+        // Customer ctoh
         $customer = User::create([
             'name' => 'Budi Customer',
             'email' => 'budi@vroom.test',
