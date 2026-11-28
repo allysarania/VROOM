@@ -7,6 +7,7 @@ use App\Models\Motor;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Services\WhatsAppService;
+use App\Services\SlotService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -137,6 +138,101 @@ class BookingController extends Controller
         return Pdf::loadView('pdf.kuitansi', compact('booking'))
             ->setPaper('a5')
             ->download("kuitansi-{$nama}.pdf");
+    }
+
+        // Halaman pilih jadwal baru
+    public function rescheduleForm(Booking $booking, SlotService $slotService)
+    {
+        abort_unless($this->milikSaya($booking), 403);
+
+        if ($booking->status !== 'pending') {
+            return redirect()->route('booking.show', $booking)
+                ->withErrors(['status' => 'Reschedule hanya bisa diajukan selama booking berstatus Pending.']);
+        }
+
+        $booking->load(['schedule', 'service']);
+
+        [$slots, $hari] = $slotService->build($booking);
+
+        return view('booking.reschedule', compact('booking', 'slots', 'hari'));
+    }
+
+    // Simpan jadwal baru: booking tetap Pending, admin yang memutuskan
+    public function rescheduleUpdate(Request $request, Booking $booking)
+    {
+        abort_unless($this->milikSaya($booking), 403);
+
+        $data = $request->validate([
+            'schedule_id' => ['required', 'exists:schedules,id'],
+        ]);
+
+        return DB::transaction(function () use ($booking, $data) {
+            $b = Booking::lockForUpdate()->findOrFail($booking->id);
+
+            if ($b->status !== 'pending') {
+                return back()->withErrors(['schedule_id' => 'Reschedule hanya bisa diajukan selama booking berstatus Pending.']);
+            }
+
+            if ((int) $data['schedule_id'] === (int) $b->schedule_id) {
+                return back()->withErrors(['schedule_id' => 'Pilih jadwal yang berbeda dari jadwal saat ini.']);
+            }
+
+            // Kunci slot baru supaya tidak diambil dua orang sekaligus
+            $schedule = Schedule::lockForUpdate()->findOrFail($data['schedule_id']);
+
+            $tanggal = substr((string) $schedule->tanggal, 0, 10);
+            $hariIni = today()->format('Y-m-d');
+            $lewat = $tanggal < $hariIni
+                || ($tanggal === $hariIni && substr($schedule->jam, 0, 5) <= now()->format('H:i'));
+
+            $terisi = Booking::where('schedule_id', $schedule->id)
+                ->where('id', '!=', $b->id)
+                ->whereNotIn('status', ['cancelled', 'rejected'])
+                ->count();
+
+            if ($lewat || $terisi >= $schedule->kuota) {
+                return back()->withErrors(['schedule_id' => 'Slot ini sudah penuh atau tidak tersedia, silakan pilih slot lain.']);
+            }
+
+            $b->update([
+                'schedule_id'        => $schedule->id,
+                'reschedule_diminta' => true,
+            ]);
+
+            $b->load(['user', 'service', 'schedule']);
+
+            $nomor = $b->user->no_hp;
+            $pesan = "Halo {$b->user->name}, pengajuan reschedule kamu sudah kami terima.\n\n"
+                . "Layanan: {$b->service->nama_layanan}\n"
+                . 'Jadwal baru: ' . Carbon::parse($b->schedule->tanggal)->format('d M Y')
+                . ', ' . substr($b->schedule->jam, 0, 5) . "\n"
+                . "Status: Pending (menunggu persetujuan admin)";
+            dispatch(fn () => app(WhatsAppService::class)->send($nomor, $pesan))->afterResponse();
+
+            return redirect()->route('booking.show', $b)
+                ->with('success', 'Pengajuan reschedule dikirim. Jadwal baru menunggu persetujuan admin.');
+        });
+    }
+
+    // Batalkan booking (hanya saat Pending)
+    public function cancel(Booking $booking)
+    {
+        abort_unless($this->milikSaya($booking), 403);
+
+        if ($booking->status !== 'pending') {
+            return back()->withErrors(['status' => 'Booking hanya bisa dibatalkan selama berstatus Pending.']);
+        }
+
+        $booking->update(['status' => 'cancelled', 'reschedule_diminta' => false]);
+        $booking->load('user');
+
+        $nomor = $booking->user->no_hp;
+        $pesan = "Halo {$booking->user->name}, booking servis kamu sudah dibatalkan. "
+            . 'Kamu bisa membuat booking baru kapan saja di Vroom.';
+        dispatch(fn () => app(WhatsAppService::class)->send($nomor, $pesan))->afterResponse();
+
+        return redirect()->route('dashboard')
+            ->with('success', 'Booking dibatalkan. Slot jadwalnya kembali tersedia.');
     }
 
     private function milikSaya(Booking $booking): bool

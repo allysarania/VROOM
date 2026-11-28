@@ -23,6 +23,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/booking/{booking}', [BookingController::class, 'show'])->name('booking.show');
     Route::post('/booking/{booking}/bayar', [BookingController::class, 'pay'])->name('booking.pay');
     Route::get('/booking/{booking}/kuitansi', [BookingController::class, 'receipt'])->name('booking.receipt');
+    Route::get('/booking/{booking}/reschedule', [BookingController::class, 'rescheduleForm'])->name('booking.reschedule');
+    Route::patch('/booking/{booking}/reschedule', [BookingController::class, 'rescheduleUpdate'])->name('booking.reschedule.update');
+    Route::patch('/booking/{booking}/batal', [BookingController::class, 'cancel'])->name('booking.cancel');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -37,6 +40,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
     Route::patch('/bookings/{booking}/approve', [AdminBookingController::class, 'approve'])->name('bookings.approve');
     Route::patch('/bookings/{booking}/reject', [AdminBookingController::class, 'reject'])->name('bookings.reject');
+    Route::patch('/bookings/{booking}/minta-reschedule', [AdminBookingController::class, 'requestReschedule'])->name('bookings.request-reschedule');
 
     // Rincian biaya, selesai, dan pembayaran
     Route::post('/bookings/{booking}/items', [AdminBookingController::class, 'addItem'])->name('bookings.items.store');

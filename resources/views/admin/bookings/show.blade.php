@@ -26,7 +26,7 @@
 
             @if ($booking->reschedule_diminta)
                 <div class="mt-4 rounded-lg bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
-                    Customer meminta reschedule. (Fitur penentuan jadwal baru menyusul.)
+                    Customer mengajukan reschedule. Jadwal yang tampil di bawah adalah jadwal barunya. Periksa, lalu Approve atau Tolak.
                 </div>
             @endif
 
@@ -165,7 +165,20 @@
                         Tolak
                     </button>
                 </form>
-
+                <form method="POST" action="{{ route('admin.bookings.request-reschedule', $booking) }}"
+                      class="mt-5 space-y-3 border-t pt-4">
+                    @csrf
+                    @method('PATCH')
+                    <div>
+                        <label class="text-sm font-medium">Minta customer reschedule</label>
+                        <textarea name="catatan" rows="2" placeholder="Alasan (opsional), contoh: slot ini bentrok"
+                                  class="{{ $input }}"></textarea>
+                    </div>
+                    <button class="w-full rounded-lg border border-yellow-400 py-2.5 font-semibold text-yellow-700 hover:bg-yellow-50">
+                        Minta Reschedule
+                    </button>
+                </form>
+                
             {{-- ON PROGRESS --}}
             @elseif ($booking->status === 'on_progress')
                 <p class="mt-3 text-sm text-gray-500">

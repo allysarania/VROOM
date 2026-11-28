@@ -74,6 +74,39 @@
         </dl>
     </div>
 
+        {{-- Ubah atau batalkan (hanya saat Pending) --}}
+    @if ($booking->status === 'pending')
+        <div class="mt-6 rounded-xl bg-white p-6 shadow">
+            <h2 class="font-semibold">Ubah atau Batalkan</h2>
+            <p class="mt-1 text-sm text-slate-500">
+                Selama masih Pending, kamu bisa mengganti jadwal atau membatalkan booking.
+                Setelah disetujui admin, keduanya tidak tersedia lagi.
+            </p>
+
+            @if ($booking->reschedule_diminta)
+                <div class="mt-3 rounded-lg bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                    Pengajuan reschedule sudah dikirim. Menunggu persetujuan admin.
+                </div>
+            @endif
+
+            <div class="mt-4 flex flex-wrap gap-3">
+                <a href="{{ route('booking.reschedule', $booking) }}"
+                   class="rounded-lg border border-orange-600 px-5 py-2.5 text-sm font-semibold text-orange-600 hover:bg-orange-50">
+                    Ajukan Reschedule
+                </a>
+
+                <form method="POST" action="{{ route('booking.cancel', $booking) }}"
+                      onsubmit="return confirm('Yakin batalkan booking ini?')">
+                    @csrf
+                    @method('PATCH')
+                    <button class="rounded-lg border border-red-300 px-5 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50">
+                        Batalkan Booking
+                    </button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     {{-- Rincian biaya + kuitansi --}}
     @if (in_array($booking->status, ['waiting_payment', 'complete']))
         <div class="mt-6 rounded-xl bg-white p-6 shadow">

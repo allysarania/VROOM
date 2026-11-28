@@ -78,6 +78,31 @@ class BookingController extends Controller
         return redirect()->route('admin.bookings.index')->with('success', 'Booking ditolak.');
     }
 
+        // Admin meminta customer memilih jadwal baru (customer dikabari lewat WhatsApp)
+    public function requestReschedule(Request $request, Booking $booking)
+    {
+        if ($booking->status !== 'pending') {
+            return back()->withErrors(['status' => 'Reschedule hanya bisa diminta untuk booking Pending.']);
+        }
+
+        $data = $request->validate([
+            'catatan' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $booking->load(['user', 'schedule']);
+
+        $this->kirimWa($booking->user->no_hp,
+            "Halo {$booking->user->name}, jadwal servis kamu ("
+            . Carbon::parse($booking->schedule->tanggal)->format('d M Y')
+            . ', ' . substr($booking->schedule->jam, 0, 5) . ") perlu diubah.\n\n"
+            . (! empty($data['catatan']) ? "Catatan admin: {$data['catatan']}\n\n" : '')
+            . 'Silakan buka Vroom, masuk ke Booking Saya, pilih Detail, lalu klik Ajukan Reschedule '
+            . 'untuk memilih jadwal baru yang tersedia.'
+        );
+
+        return back()->with('success', 'Permintaan reschedule dikirim ke customer lewat WhatsApp.');
+    }
+
     // ---------- Rincian biaya ----------
 
     public function addItem(Request $request, Booking $booking)
